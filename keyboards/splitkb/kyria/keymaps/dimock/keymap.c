@@ -32,7 +32,7 @@ enum layers {
 const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
   [_BASE] = LAYOUT(MO(3), KC_Q, KC_W, KC_E, KC_R, KC_T, KC_Y, KC_U, KC_I, KC_O, KC_P, CW_TOGG, 
             KC_LCTL, KC_A, KC_S, KC_D, KC_F, KC_G, KC_H, KC_J, KC_K, KC_L, KC_SCLN, RCTL_T(KC_QUOT), 
-            KC_LSFT, KC_Z, KC_X, KC_C, KC_V, KC_B, LCTL(KC_S), LT(4,KC_BTN2), KC_MS_BTN1, LCTL(KC_V), KC_N, KC_M, KC_COMM, KC_DOT, KC_EQL, KC_RSFT, 
+            KC_LSFT, KC_Z, KC_X, KC_C, KC_V, KC_B, LCTL(KC_S), LT(4,MS_BTN2), MS_BTN1, LCTL(KC_V), KC_N, KC_M, KC_COMM, KC_DOT, KC_EQL, KC_RSFT, 
             KC_NO, MO(1), LT(2,KC_BSPC), LT(4,KC_ENT), LCTL(KC_C), LCTL(KC_X), LT(5,KC_TAB ), KC_SPC, TG(2), KC_RALT),
 
   [_SYMBOLS] = LAYOUT(KC_NO, KC_PSLS, KC_EXLM, KC_QUES, KC_HASH, KC_PAST, KC_DLR, KC_NO, KC_AMPR, KC_PIPE, KC_BSLS, KC_GRV, 
@@ -52,7 +52,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
 
   [_NAV] = LAYOUT(KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_HOME, KC_NO, KC_UP, KC_NO, KC_PGUP, KC_NO, 
             KC_LCTL, KC_NO, KC_NO, KC_DEL, KC_ENT, KC_TAB, KC_END, KC_LEFT, KC_DOWN, KC_RGHT, KC_PGDN, KC_RCTL, 
-            KC_TRNS, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_ENT, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_TRNS, 
+            KC_TRNS, KC_NO, KC_NO, KC_NO, KC_DEL, KC_NO, KC_NO, KC_ENT, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_TRNS, 
             KC_NO, KC_NO, KC_BSPC, KC_NO, KC_ENT, KC_TAB, TO(0), KC_SPC, KC_NO, KC_RALT),
 
   [_SPECIAL] = LAYOUT(KC_NO, KC_APP, KC_LGUI, KC_NO, KC_ESC, KC_NO, LCA(KC_DEL), KC_NO, KC_NO, KC_NO, KC_NO, KC_CAPS, 
@@ -94,23 +94,23 @@ bool encoder_update_user(uint8_t index, bool clockwise) {
     if (index == 0) {
         // Volume control
         if (clockwise) {
-            tap_code(KC_MS_RIGHT);
+            tap_code(MS_RGHT);
         } else {
-            tap_code(KC_MS_LEFT);
+            tap_code(MS_LEFT);
         }
     } else if (index == 1) {
         // mouse up/down, mouse wheel up/down
         if (clockwise) {
             if(get_highest_layer(layer_state) == _NAV) {
-                tap_code(KC_MS_WH_DOWN);
+                tap_code(MS_WHLD);
             } else {
-                tap_code(KC_MS_DOWN);
+                tap_code(MS_DOWN);
             }
         } else {
              if(get_highest_layer(layer_state) == _NAV) {
-                tap_code(KC_MS_WH_UP);
+                tap_code(MS_WHLU);
             } else {
-                tap_code(KC_MS_UP);
+                tap_code(MS_UP);
             }
         }
     }
@@ -166,15 +166,15 @@ bool rgb_matrix_indicators_user(void) {
         
         switch (get_highest_layer(layer_state)) {
             case _BASE:
-                set_rgb_all(HSV_BLACK);
-                set_rgb(14, HSV_WHITE); // F
-                set_rgb(45, HSV_WHITE); // J
+                set_rgb_all(HSV_WHITE);
+                //set_rgb(14, HSV_WHITE); // F
+                //set_rgb(45, HSV_WHITE); // J
                 set_rgb(24, HSV_TEAL); // Fn
                 set_rgb(34, HSV_MAGENTA); // Num (R thumb 4)                    
                 set_rgb(31, HSV_RED); // cut (R thumb 1)
-                set_rgb(1, HSV_WHITE); // Enter (L thumb 2)
+                //set_rgb(1, HSV_WHITE); // Enter (L thumb 2)
                 set_rgb(2, HSV_MAGENTA); // Back/Num (L thumb 3)
-                set_rgb(3, HSV_WHITE); // L Thumb 4
+                //set_rgb(3, HSV_WHITE); // L Thumb 4
                 set_rgb(55, HSV_PURPLE); // caps word
                 set_rgb(6, HSV_GREEN); // L upper thumb
                 set_rgb(37, HSV_GREEN); // R upper thumb
@@ -245,6 +245,7 @@ bool rgb_matrix_indicators_user(void) {
                 break;
             case _NAV:
                 set_rgb_all(HSV_BLACK);
+                set_rgb(8, HSV_RED); // V - Delete
                 set_rgb(52, HSV_TEAL); // up arrow
                 set_rgb(45, HSV_TEAL); // left arrow
                 set_rgb(46, HSV_TEAL); // down arrow
