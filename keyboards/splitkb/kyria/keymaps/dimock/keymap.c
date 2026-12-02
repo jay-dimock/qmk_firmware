@@ -223,12 +223,11 @@ bool rgb_matrix_indicators_user(void) {
                 set_rgb_all(HSV_WHITE);
                 set_rgb(L_THUMB_UPPER, HSV_ORANGE); // save
                 set_rgb(R_THUMB_UPPER, HSV_GREEN); 
-                set_rgb(LED_FN, HSV_RED); // Fn
+                //set_rgb(LED_FN, HSV_RED); // Fn
                 set_rgb(R_THUMB_3, HSV_MAGENTA); // Num (R_THUMB_3)
                 set_rgb(R_THUMB_1, HSV_TEAL); // Tab 
                 set_rgb(R_THUMB_0, HSV_RED); // Cut 
                 set_rgb(L_THUMB_1, HSV_GREEN); // Enter (L_THUMB_1)
-                //set_rgb(L_THUMB_2, HSV_MAGENTA); // Back/Num 
                 set_rgb(L_THUMB_3, HSV_ORANGE); // sym
                 set_rgb(LED_CAPS, HSV_PURPLE); // caps word
 
