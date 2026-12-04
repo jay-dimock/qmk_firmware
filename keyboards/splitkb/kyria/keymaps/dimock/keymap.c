@@ -14,6 +14,7 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 #include QMK_KEYBOARD_H
+#include "transactions.h"
 enum layers {
     _BASE = 0,
     _SYMBOLS,
@@ -204,10 +205,42 @@ bool set_rgb_all(uint8_t hue, uint8_t sat, uint8_t val){
     rgb_matrix_set_color_all(rgb.r, rgb.g, rgb.b);
     return false;
 }
+
+// This code block syncs the 2 halves for RGB indicators based on 
+// whether caps lock/caps word is active
+static bool caps_word_synced = false;
+
+void caps_word_sync_handler(uint8_t in_buflen, const void* in_data,
+                            uint8_t out_buflen, void* out_data) {
+    caps_word_synced = *(const bool*)in_data;
+}
+
+void keyboard_post_init_user(void) {
+    transaction_register_rpc(CAPS_WORD_SYNC, caps_word_sync_handler);
+}
+
+void housekeeping_task_user(void) {
+    if (is_keyboard_master()) {
+        static uint32_t last_sync = 0;
+
+        if (timer_elapsed32(last_sync) >= 50) {
+            last_sync = timer_read32();
+            caps_word_synced = is_caps_word_on();
+
+            transaction_rpc_send(
+                CAPS_WORD_SYNC,
+                sizeof(caps_word_synced),
+                &caps_word_synced
+            );
+        }
+    }
+}
+// end caps sync code
+
 bool rgb_matrix_indicators_user(void) {
     bool caps = host_keyboard_led_state().caps_lock;
     bool numlock = host_keyboard_led_state().num_lock;
-    if (caps || is_caps_word_on()) {
+    if (caps || caps_word_synced) {
         set_rgb_all(HSV_BLACK);
         set_rgb(LED_CAPS, HSV_RED); // caps lock
         set_rgb(LED_LSHIFT, HSV_RED); // Lshift
@@ -221,14 +254,15 @@ bool rgb_matrix_indicators_user(void) {
         switch (get_highest_layer(layer_state)) {
             case _BASE:
                 set_rgb_all(HSV_WHITE);
-                set_rgb(L_THUMB_UPPER, HSV_ORANGE); // save
+                set_rgb(L_THUMB_UPPER, HSV_TEAL); // save
                 set_rgb(R_THUMB_UPPER, HSV_GREEN); 
-                //set_rgb(LED_FN, HSV_RED); // Fn
+                set_rgb(LED_FN, HSV_RED); // Fn
+                set_rgb(LED_LCTRL, HSV_TEAL); // LCtrl
                 set_rgb(R_THUMB_3, HSV_MAGENTA); // Num (R_THUMB_3)
                 set_rgb(R_THUMB_1, HSV_TEAL); // Tab 
                 set_rgb(R_THUMB_0, HSV_RED); // Cut 
                 set_rgb(L_THUMB_1, HSV_GREEN); // Enter (L_THUMB_1)
-                set_rgb(L_THUMB_3, HSV_ORANGE); // sym
+                set_rgb(L_THUMB_3, HSV_GREEN); // sym
                 set_rgb(LED_CAPS, HSV_PURPLE); // caps word
 
                 break;
@@ -326,7 +360,6 @@ bool rgb_matrix_indicators_user(void) {
         }
         // these are virtually the same on all layers
         set_rgb(LED_LSHIFT, HSV_WHITE); // Lshift
-        set_rgb(LED_LCTRL, HSV_WHITE); // LCtrl
         set_rgb(LED_RSHIFT, HSV_WHITE); // Rshift
         set_rgb(LED_QUOTE, HSV_WHITE); // RCtrl/'
         set_rgb(R_THUMB_4, HSV_GREEN); // Alt (R_THUMB_4)
@@ -336,6 +369,7 @@ bool rgb_matrix_indicators_user(void) {
         if(get_highest_layer(layer_state) != _BASE) {
             set_rgb(L_THUMB_4, HSV_BLACK); // nothing (L_THUMB_4)
             set_rgb(R_THUMB_1, HSV_WHITE); // TO(0) (R_THUMB_1)
+            set_rgb(LED_LCTRL, HSV_WHITE); // LCtrl
         }
     }
     return false;
