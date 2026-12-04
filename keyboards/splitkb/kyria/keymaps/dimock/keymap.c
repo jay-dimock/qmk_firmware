@@ -24,6 +24,11 @@ enum layers {
     _SPECIAL,
 };
 
+enum custom_keycodes {
+    // SAFE_RANGE ensures that custom keycode doesn't conflict with QMK's built-in keycodes.
+    NIGHT_MODE = SAFE_RANGE,
+};
+
 enum led_index {
     // Left half - top row
     LED_FN = 24,
@@ -111,7 +116,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
             KC_NO, KC_NO, KC_BSPC, KC_ENT, KC_NO, KC_TAB, TO(0), KC_TRNS, KC_TRNS, KC_RALT),
   [_NUMBERS] = LAYOUT(KC_NO, KC_SLSH, KC_EXLM, KC_QUES, KC_HASH, KC_PDOT, KC_DLR, KC_P7, KC_P8, KC_P9, KC_BSLS, KC_GRV,
             KC_TRNS, KC_AT, KC_LT, KC_LBRC, KC_LPRN, KC_LCBR, KC_P0, KC_P1, KC_P2, KC_P3, KC_SCLN, KC_TRNS,
-            KC_TRNS, KC_PERC, KC_CIRC, KC_NO, KC_DEL, KC_PCMM, KC_NO, KC_NO, KC_NO, KC_NO, KC_MINS, KC_P4, KC_P5, KC_P6, KC_EQL, KC_TRNS,
+            KC_TRNS, KC_PERC, KC_CIRC, NIGHT_MODE, KC_DEL, KC_PCMM, KC_NO, KC_NO, KC_NO, KC_NO, KC_MINS, KC_P4, KC_P5, KC_P6, KC_EQL, KC_TRNS,
             KC_NO, KC_NO, KC_BSPC, KC_ENT, KC_NO, KC_TAB, TO(0), KC_SPC, KC_TRNS, KC_RALT),
   [_FKEYS] = LAYOUT(KC_TRNS, KC_NO, KC_NO, KC_NO, KC_NO, EE_CLR, KC_NO, KC_F7, KC_F8, KC_F9, KC_F10, KC_NO,
             KC_LCTL, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_F1, KC_F2, KC_F3, KC_F11, KC_RCTL,
@@ -207,16 +212,21 @@ bool set_rgb_all(uint8_t hue, uint8_t sat, uint8_t val){
 }
 
 // This code block syncs the 2 halves for RGB indicators based on 
-// whether caps lock/caps word is active
-static bool caps_word_synced = false;
+// whether caps lock/caps word is active and whether night mode is active
+typedef struct {
+    bool caps_word;
+    bool night_mode;
+} lighting_state_t;
 
-void caps_word_sync_handler(uint8_t in_buflen, const void* in_data,
-                            uint8_t out_buflen, void* out_data) {
-    caps_word_synced = *(const bool*)in_data;
+static lighting_state_t lighting_state = {false, false};
+
+void lighting_sync_handler(uint8_t in_buflen, const void* in_data,
+                           uint8_t out_buflen, void* out_data) {
+    lighting_state = *(const lighting_state_t*)in_data;
 }
 
 void keyboard_post_init_user(void) {
-    transaction_register_rpc(CAPS_WORD_SYNC, caps_word_sync_handler);
+    transaction_register_rpc(LIGHTING_SYNC, lighting_sync_handler);
 }
 
 void housekeeping_task_user(void) {
@@ -225,22 +235,43 @@ void housekeeping_task_user(void) {
 
         if (timer_elapsed32(last_sync) >= 50) {
             last_sync = timer_read32();
-            caps_word_synced = is_caps_word_on();
+            lighting_state.caps_word = is_caps_word_on();
 
             transaction_rpc_send(
-                CAPS_WORD_SYNC,
-                sizeof(caps_word_synced),
-                &caps_word_synced
+                LIGHTING_SYNC,
+                sizeof(lighting_state),
+                &lighting_state
             );
         }
     }
 }
-// end caps sync code
+// end lighting sync code
+
+bool process_record_user(uint16_t keycode, keyrecord_t *record) {
+    switch (keycode) {
+        case NIGHT_MODE:
+            // Toggle night mode when the key is pressed. Most LEDs will be turned off.
+            if (record->event.pressed) {
+                lighting_state.night_mode = !lighting_state.night_mode;
+            }
+            return false;
+    }
+
+    return true;
+}
 
 bool rgb_matrix_indicators_user(void) {
+    if (lighting_state.night_mode) {
+        set_rgb_all(HSV_BLACK);
+        set_rgb(L_THUMB_2, HSV_RED);
+        set_rgb(LED_C, HSV_RED);
+        return false;
+    }
+
     bool caps = host_keyboard_led_state().caps_lock;
     bool numlock = host_keyboard_led_state().num_lock;
-    if (caps || caps_word_synced) {
+
+    if (caps || lighting_state.caps_word) {
         set_rgb_all(HSV_BLACK);
         set_rgb(LED_CAPS, HSV_RED); // caps lock
         set_rgb(LED_LSHIFT, HSV_RED); // Lshift
@@ -256,7 +287,7 @@ bool rgb_matrix_indicators_user(void) {
                 set_rgb_all(HSV_WHITE);
                 set_rgb(L_THUMB_UPPER, HSV_TEAL); // save
                 set_rgb(R_THUMB_UPPER, HSV_GREEN); 
-                set_rgb(LED_FN, HSV_RED); // Fn
+                //set_rgb(LED_FN, HSV_RED); // Fn
                 set_rgb(LED_LCTRL, HSV_TEAL); // LCtrl
                 set_rgb(R_THUMB_3, HSV_MAGENTA); // Num (R_THUMB_3)
                 set_rgb(R_THUMB_1, HSV_TEAL); // Tab 
