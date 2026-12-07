@@ -128,7 +128,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
             KC_NO, KC_NO, KC_BSPC, KC_NO, KC_ENT, KC_TAB, TO(0), KC_SPC, KC_NO, KC_RALT),
   [_SPECIAL] = LAYOUT(KC_NO, KC_APP, KC_LGUI, KC_ESC, KC_NO, KC_NO, LCA(KC_DEL), KC_NO, KC_NO, KC_NO, KC_NO, KC_CAPS,
             KC_LCTL, KC_NO, KC_NO, KC_DEL, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_RCTL,
-            KC_TRNS, RCTL(KC_PSCR), KC_PSCR, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_F12, KC_TRNS,
+            KC_TRNS, RCTL(KC_PSCR), KC_PSCR, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_MUTE, KC_VOLD, KC_VOLU, KC_F12, KC_TRNS,
             KC_NO, KC_NO, KC_BSPC, KC_ENT, KC_NO, KC_NO, TO(0), KC_SPC, KC_NO, KC_RALT)
 // /*
 //  * Layer template
@@ -216,9 +216,11 @@ bool set_rgb_all(uint8_t hue, uint8_t sat, uint8_t val){
 typedef struct {
     bool caps_word;
     bool night_mode;
+    // speakers_mutedonly tracks toggle state. If muted without this keyboard, this toggle may become out of sync.
+    bool speakers_muted; 
 } lighting_state_t;
 
-static lighting_state_t lighting_state = {false, false};
+static lighting_state_t lighting_state = {false, false, false};
 
 void lighting_sync_handler(uint8_t in_buflen, const void* in_data,
                            uint8_t out_buflen, void* out_data) {
@@ -249,6 +251,12 @@ void housekeeping_task_user(void) {
 
 bool process_record_user(uint16_t keycode, keyrecord_t *record) {
     switch (keycode) {
+        case KC_MUTE:
+            // Toggle speakers_muted state when the mute key is pressed. 
+            if (record->event.pressed) {
+                lighting_state.speakers_muted = !lighting_state.speakers_muted;
+            }
+            return true;
         case NIGHT_MODE:
             // Toggle night mode when the key is pressed. Most LEDs will be turned off.
             if (record->event.pressed) {
@@ -256,7 +264,6 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
             }
             return false;
     }
-
     return true;
 }
 
@@ -265,6 +272,9 @@ bool rgb_matrix_indicators_user(void) {
         set_rgb_all(HSV_BLACK);
         set_rgb(L_THUMB_2, HSV_RED);
         set_rgb(LED_C, HSV_RED);
+        if (lighting_state.speakers_muted) {
+            set_rgb(LED_M, HSV_RED);
+        }
         return false;
     }
 
@@ -295,7 +305,9 @@ bool rgb_matrix_indicators_user(void) {
                 set_rgb(L_THUMB_1, HSV_GREEN); // Enter (L_THUMB_1)
                 set_rgb(L_THUMB_3, HSV_GREEN); // sym
                 set_rgb(LED_CAPS, HSV_PURPLE); // caps word
-
+                if (lighting_state.speakers_muted) {
+                    set_rgb(LED_M, HSV_RED);
+                }
                 break;
             case _SYMBOLS:
                 set_rgb_all(HSV_ORANGE);
@@ -311,7 +323,6 @@ bool rgb_matrix_indicators_user(void) {
                 set_rgb(L_THUMB_0, HSV_BLACK); // enter 
                 set_rgb(R_THUMB_0, HSV_TEAL); // tab 
                 set_rgb(R_THUMB_3, HSV_BLACK); // Num 
-
                 break;
             case _NUMBERS:
                 set_rgb_all(HSV_ORANGE);
@@ -381,9 +392,16 @@ bool rgb_matrix_indicators_user(void) {
                 set_rgb(LED_X, HSV_ORANGE); // prtscr
                 set_rgb(LED_R, HSV_RED); // esc
                 set_rgb(LED_Y, HSV_RED); // alt ctrl del
+                set_rgb(LED_COMMA, HSV_GREEN); // Volume down
+                set_rgb(LED_PERIOD, HSV_GREEN); // Volume up
                 set_rgb(LED_EQUAL, HSV_TEAL); // F12
                 set_rgb(LED_D, HSV_RED); // del
                 set_rgb(LED_CAPS, HSV_PURPLE); // caps lock
+                if (lighting_state.speakers_muted) {
+                    set_rgb(LED_M, HSV_GREEN); // unmute
+                } else {
+                    set_rgb(LED_M, HSV_RED); // mute
+                }
                 break;
             default:
                 set_rgb_all(HSV_BLACK);
