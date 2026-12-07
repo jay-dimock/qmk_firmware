@@ -216,11 +216,9 @@ bool set_rgb_all(uint8_t hue, uint8_t sat, uint8_t val){
 typedef struct {
     bool caps_word;
     bool night_mode;
-    // speakers_mutedonly tracks toggle state. If muted without this keyboard, this toggle may become out of sync.
-    bool speakers_muted; 
 } lighting_state_t;
 
-static lighting_state_t lighting_state = {false, false, false};
+static lighting_state_t lighting_state = {false, false};
 
 void lighting_sync_handler(uint8_t in_buflen, const void* in_data,
                            uint8_t out_buflen, void* out_data) {
@@ -251,12 +249,6 @@ void housekeeping_task_user(void) {
 
 bool process_record_user(uint16_t keycode, keyrecord_t *record) {
     switch (keycode) {
-        case KC_MUTE:
-            // Toggle speakers_muted state when the mute key is pressed. 
-            if (record->event.pressed) {
-                lighting_state.speakers_muted = !lighting_state.speakers_muted;
-            }
-            return true;
         case NIGHT_MODE:
             // Toggle night mode when the key is pressed. Most LEDs will be turned off.
             if (record->event.pressed) {
@@ -272,9 +264,6 @@ bool rgb_matrix_indicators_user(void) {
         set_rgb_all(HSV_BLACK);
         set_rgb(L_THUMB_2, HSV_RED);
         set_rgb(LED_C, HSV_RED);
-        if (lighting_state.speakers_muted) {
-            set_rgb(LED_M, HSV_RED);
-        }
         return false;
     }
 
@@ -297,7 +286,7 @@ bool rgb_matrix_indicators_user(void) {
                 set_rgb_all(HSV_WHITE);
                 set_rgb(L_THUMB_UPPER, HSV_TEAL); // save
                 set_rgb(R_THUMB_UPPER, HSV_GREEN); 
-                //set_rgb(LED_FN, HSV_RED); // Fn
+                //set_rgb(LED_FN, HSV_RED); // Esc/Fn
                 set_rgb(LED_LCTRL, HSV_TEAL); // LCtrl
                 set_rgb(R_THUMB_3, HSV_MAGENTA); // Num (R_THUMB_3)
                 set_rgb(R_THUMB_1, HSV_TEAL); // Tab 
@@ -305,9 +294,6 @@ bool rgb_matrix_indicators_user(void) {
                 set_rgb(L_THUMB_1, HSV_GREEN); // Enter (L_THUMB_1)
                 set_rgb(L_THUMB_3, HSV_GREEN); // sym
                 set_rgb(LED_CAPS, HSV_PURPLE); // caps word
-                if (lighting_state.speakers_muted) {
-                    set_rgb(LED_M, HSV_RED);
-                }
                 break;
             case _SYMBOLS:
                 set_rgb_all(HSV_ORANGE);
@@ -329,7 +315,7 @@ bool rgb_matrix_indicators_user(void) {
                 set_rgb(L_THUMB_UPPER, HSV_MAGENTA); 
                 set_rgb(R_THUMB_UPPER, HSV_MAGENTA); 
                 set_rgb(LED_V, HSV_BLACK); 
-                set_rgb(LED_C, HSV_BLACK);
+                set_rgb(LED_C, HSV_RED);
                 set_rgb(LED_Y, HSV_TEAL); // $
                 set_rgb(LED_N, HSV_TEAL); // -_
                 set_rgb(LED_T, HSV_TEAL); // .
@@ -392,17 +378,12 @@ bool rgb_matrix_indicators_user(void) {
                 set_rgb(LED_X, HSV_ORANGE); // prtscr
                 set_rgb(LED_R, HSV_RED); // esc
                 set_rgb(LED_Y, HSV_RED); // alt ctrl del
+                set_rgb(LED_M, HSV_RED); // mute/unmute
                 set_rgb(LED_COMMA, HSV_GREEN); // Volume down
                 set_rgb(LED_PERIOD, HSV_GREEN); // Volume up
                 set_rgb(LED_EQUAL, HSV_TEAL); // F12
                 set_rgb(LED_D, HSV_RED); // del
                 set_rgb(LED_CAPS, HSV_PURPLE); // caps lock
-                if (lighting_state.speakers_muted) {
-                    set_rgb(LED_M, HSV_GREEN); // unmute
-                } else {
-                    set_rgb(LED_M, HSV_RED); // mute
-                }
-                break;
             default:
                 set_rgb_all(HSV_BLACK);
                 break;
