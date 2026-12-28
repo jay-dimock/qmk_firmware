@@ -193,7 +193,7 @@ bool set_rgb(int index, uint8_t hue, uint8_t sat, uint8_t val){
     // to be limited (important when using the WS2812 driver).
     HSV hsv = {hue, sat, val};
     if (hsv.v > 0) {
-        hsv.v = 128;
+        hsv.v = 16;
     }
     RGB rgb = hsv_to_rgb(hsv);
     rgb_matrix_set_color(index, rgb.r, rgb.g, rgb.b);
@@ -384,6 +384,7 @@ bool rgb_matrix_indicators_user(void) {
                 set_rgb(LED_EQUAL, HSV_TEAL); // F12
                 set_rgb(LED_D, HSV_RED); // del
                 set_rgb(LED_CAPS, HSV_PURPLE); // caps lock
+                break;
             default:
                 set_rgb_all(HSV_BLACK);
                 break;
